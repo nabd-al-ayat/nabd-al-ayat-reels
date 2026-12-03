@@ -134,7 +134,7 @@ if gk:
         body = json.dumps({"contents": [{"parts": [{"text": prompt}]}],
                            "generationConfig": {"responseMimeType": "application/json"}}).encode()
         req = urllib.request.Request(
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + gk,
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=" + gk,
             body, {"Content-Type": "application/json"})
         g = json.loads(json.load(urllib.request.urlopen(req, timeout=60))["candidates"][0]["content"]["parts"][0]["text"])
         if "#Shorts" not in g["title"]:
