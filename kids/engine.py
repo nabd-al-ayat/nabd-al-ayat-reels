@@ -134,7 +134,19 @@ def starc(c,st,t):
     eyes(c,0,-4,15,t,st["emo"],st["look"],0.8,st["seed"]+3)
     mouth(c,0,16,st["mouth"],st["emo"],10)
     c.restore()
-CHARS={"fox":fox,"rabbit":rabbit,"turtle":turtle,"star":starc}
+def carrot(c,st,t):
+    shadow(c,0,0,70)
+    c.save();c.translate(0,0)
+    rgb(c,(0.2,0.65,0.25))
+    for k,a in enumerate((-0.5,-0.2,0.15,0.5)):
+        c.save();c.translate(0,-175);c.rotate(a+math.sin(t*2+k)*0.04);ell(c,0,-40,13,48);c.fill();c.restore()
+    rgb(c,(1,0.55,0.1));c.move_to(-48,-175);c.curve_to(-52,-120,-18,-40,0,0);c.curve_to(18,-40,52,-120,48,-175);c.close_path();c.fill()
+    rgb(c,(0.9,0.42,0.05));c.set_line_width(5)
+    for y,w in((-140,30),(-100,22),(-62,14)):
+        c.move_to(-w,y);c.line_to(w*0.2,y+6);c.stroke()
+    rgb(c,(1,0.75,0.4),0.5);ell(c,-22,-140,10,34,0.1);c.fill()
+    c.restore()
+CHARS={"fox":fox,"rabbit":rabbit,"turtle":turtle,"star":starc,"carrot":carrot}
 # ---------- backgrounds
 PAL={
  "day":dict(sky=((0.38,0.74,1),(0.82,0.95,1)),h=[(0.62,0.85,0.7),(0.4,0.78,0.45),(0.2,0.62,0.3)],gr=(0.3,0.72,0.3),tr=(0.15,0.55,0.25)),
