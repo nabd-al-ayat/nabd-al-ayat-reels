@@ -10,13 +10,52 @@ os.makedirs("w",exist_ok=True)
 lines=[s for s in story.SCENES]
 async def tts():
     for i,s in enumerate(lines):
-        if s.get("text") and s.get("speaker") and not os.path.exists(f"w/a{i}.mp3"):
+        if s.get("text") and s.get("speaker") and s.get("speaker")!="chorus" and not os.path.exists(f"w/a{i}.mp3"):
             v=VOICES[s["speaker"]]
             for attempt in range(3):
                 try:
                     await edge_tts.Communicate(s["text"],v[0],pitch=v[1],rate=v[2]).save(f"w/a{i}.mp3");break
                 except Exception as e: print("tts retry",e);await asyncio.sleep(2)
 asyncio.run(tts())
+MEL_ST=[0,2,4,2,4,7,4,2,0,-1]
+def sing(i,text,seed):
+    v=VOICES["chorus"];beat=60/BPM
+    async def get():
+        com=edge_tts.Communicate(text,v[0],pitch=v[1],rate="-5%",boundary="WordBoundary")
+        au=b"";wb=[]
+        async for ch in com.stream():
+            if ch["type"]=="audio": au+=ch["data"]
+            elif ch["type"]=="WordBoundary": wb.append((ch["offset"]/1e7,ch["duration"]/1e7))
+        return au,wb
+    for attempt in range(3):
+        try: au,wb=asyncio.run(get());break
+        except Exception as e: print("sing retry",e)
+    open(f"w/raw{i}.mp3","wb").write(au)
+    subprocess.run(["ffmpeg","-y","-loglevel","error","-i",f"w/raw{i}.mp3","-ac","1","-ar","44100",f"w/raw{i}.wav"],check=True)
+    with wave.open(f"w/raw{i}.wav") as wf: x=np.frombuffer(wf.readframes(wf.getnframes()),dtype=np.int16).astype(float)/32768
+    sr=44100;total=8*beat;n=len(wb);out=np.zeros(int(total*sr)+sr)
+    for k,(o,d) in enumerate(wb):
+        seg=x[int(o*sr):int((o+d+0.06)*sr)]
+        if len(seg)<200: continue
+        slot=total/n; st=MEL_ST[(k+seed)%len(MEL_ST)]
+        r=2**(st/12);stretch=min(1.9,max(1.0,(slot*0.92)/(len(seg)/sr)))
+        tmp=f"w/seg{i}_{k}.wav"
+        with wave.open(tmp,"w") as wf: wf.setnchannels(1);wf.setsampwidth(2);wf.setframerate(sr);wf.writeframes((np.clip(seg,-1,1)*32767).astype(np.int16).tobytes())
+        tempo=1/(r*stretch)
+        filt=f"asetrate={int(sr*r)},aresample={sr}"
+        t_=tempo
+        while t_<0.5: filt+=",atempo=0.5";t_/=0.5
+        while t_>2: filt+=",atempo=2.0";t_/=2
+        filt+=f",atempo={t_:.4f}"
+        subprocess.run(["ffmpeg","-y","-loglevel","error","-i",tmp,"-af",filt,f"w/segp{i}_{k}.wav"],check=True)
+        with wave.open(f"w/segp{i}_{k}.wav") as wf: y=np.frombuffer(wf.readframes(wf.getnframes()),dtype=np.int16).astype(float)/32768
+        y=y*np.minimum(1,np.arange(len(y))/300)*np.minimum(1,(len(y)-np.arange(len(y)))/600)
+        a=int(k*slot*sr);out[a:a+len(y)]+=y[:max(0,len(out)-a)]
+    out=out[:int((total-0.1)*sr)];out=out*np.minimum(1,(len(out)-np.arange(len(out)))/2000);out=out/max(1e-6,np.max(np.abs(out)))*0.95
+    with wave.open(f"w/sung{i}.wav","w") as wf: wf.setnchannels(1);wf.setsampwidth(2);wf.setframerate(sr);wf.writeframes((out*32767).astype(np.int16).tobytes())
+    subprocess.run(["ffmpeg","-y","-loglevel","error","-i",f"w/sung{i}.wav","-c:a","libmp3lame",f"w/a{i}.mp3"],check=True)
+for i,s_ in enumerate(lines):
+    if s_.get("speaker")=="chorus" and not os.path.exists(f"w/a{i}.mp3"): sing(i,s_["text"],i)
 def adur(f):return float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",f]).decode())
 for i,s in enumerate(lines):
     s["dur"]=s.get("fixed") or (adur(f"w/a{i}.mp3")+s.get("pad",0.55))
@@ -68,7 +107,9 @@ for si,s in enumerate(lines):
             pr=prevpos.get(name,(x,y));v=abs(x-pr[0])*FPS/(1) if f>0 else 0
             prevpos[name]=(x,y)
             mv_t=1.0 if (v>25) else 0.0
-            ph=phase.get(name,0)+ (mv_t*(9.0/FPS)*(1.0+v/400)); phase[name]=ph
+            dist=abs(x-pr[0]) if f>0 else 0
+            stride={"fox":24,"rabbit":26,"turtle":15}.get(kind,24)
+            ph=phase.get(name,0)+dist/stride; phase[name]=ph
             act=d.get("act","idle")
             if song and act in("idle","wave"): act="dance"
             jump=0

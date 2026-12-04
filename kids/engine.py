@@ -29,7 +29,9 @@ def eyes(c,x,y,sp,t,emo="happy",look=0,size=1.0,seed=0):
                 c.move_to(ex-d*12,y-17);c.line_to(ex+d*12,y-25)
             c.stroke()
 def mouth(c,x,y,open_,emo="happy",w=15):
-    if open_>0.08:
+    open_=min(1,open_*1.3)**0.75
+    if open_>0.06:
+        w=w*(1.05-0.4*open_)
         rgb(c,(0.45,0.07,0.1));ell(c,x,y,w*0.75,3+open_*13);c.fill()
         rgb(c,(0.95,0.45,0.5));ell(c,x,y+4+open_*6,w*0.4,2+open_*4);c.fill()
     else:
@@ -51,8 +53,8 @@ def fox(c,st,t):
     rgb(c,O);ell(c,-45,-10,62,26);c.fill();rgb(c,(1,1,1));ell(c,-95,-10,24,20);c.fill();c.restore()
     # back legs
     for k in(1,-1):
-        a=sw*k
-        limb(c,-18*k+10,-38,-18*k+10+a*16,-4,18,D)
+        pk=ph+(0 if k==1 else math.pi);a=math.sin(pk)*st["move"];lift=max(0,math.cos(pk))*14*st["move"]
+        limb(c,-18*k+10,-38,-18*k+10+a*26,-4-lift,18,D)
     # body
     rgb(c,O);ell(c,0,-70,50,58);c.fill();rgb(c,L);ell(c,6,-60,32,42);c.fill()
     # front arms
@@ -81,7 +83,9 @@ def rabbit(c,st,t):
     W_=(0.97,0.97,1);P=(1,0.72,0.82)
     shadow(c,0,0,60*(1-hop/250))
     c.save();c.translate(0,-hop)
-    for k in(1,-1): limb(c,-14*k,-34,-14*k+sw*10*k,-3,20,(0.88,0.88,0.95))
+    for k in(1,-1):
+        pk=ph+(0 if k==1 else math.pi);a=math.sin(pk)*st["move"]
+        limb(c,-14*k,-34,-14*k+a*14*(1 if st["move"]<.5 else 0.3),-3-(hop*0.7),20,(0.88,0.88,0.95))
     rgb(c,(1,1,1));circ(c,-48,-52,16);c.fill()
     rgb(c,W_);ell(c,0,-66,44,56*sq);c.fill();rgb(c,(1,0.93,0.95));ell(c,5,-58,28,38);c.fill()
     a1=math.sin(t*9)*0.5 if st["wave"] else sw*0.6
@@ -104,7 +108,7 @@ def turtle(c,st,t):
     shadow(c,0,0,95)
     c.save();c.translate(0,bob)
     for k,x in enumerate((-52,-14,28,62)):
-        limb(c,x,-28,x+sw*10*(1 if k%2 else -1),-4,22,G)
+        pk=ph+(k%2)*math.pi;limb(c,x,-28,x+math.sin(pk)*st["move"]*16,-4-max(0,math.cos(pk))*9*st["move"],22,G)
     rgb(c,G);ell(c,-92,-30,18,10,0.2);c.fill()
     # head
     hx=88+math.sin(t*2)*3
