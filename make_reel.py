@@ -2,7 +2,6 @@
 """Daily Quran Short. Ayah text comes straight from the AlQuran Cloud API and is never edited."""
 import json, os, random, subprocess, sys, urllib.request, urllib.parse
 
-RECITER = os.environ.get("RECITER", "ar.alafasy")
 TRANS = os.environ.get("TRANSLATION", "en.sahih")
 AYAHS_PER_REEL = int(os.environ.get("AYAHS_PER_REEL", "3"))
 STATE = "state.json"
@@ -33,15 +32,63 @@ start = state["ayah"]
 end = min(start + AYAHS_PER_REEL - 1, total)
 nums = list(range(start, end + 1))
 
-# ---- 2. text, translation, audio (exact API output)
+# ---- 2. text (exact API output) + audio: Islam Sobhi surah file from mp3quran.net, cut per ayah by aligning a transcript to the API text
+import re, difflib
 ar = api(f"surah/{state['surah']}/quran-uthmani")["ayahs"]
 tr = api(f"surah/{state['surah']}/{TRANS}")["ayahs"]
-au = api(f"surah/{state['surah']}/{RECITER}")["ayahs"]
+RECITER_NAME = "Islam Sobhi"
+SURAH_URL = f"https://cdn.mp3quran.net/audio/islam-sobhi/r1/{state['surah']:03d}.mp3"
+full = f"{OUT}/surah.mp3"
+open(full, "wb").write(get(SURAH_URL))
+full_d = dur(full)
+
+_MAP = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ى": "ي", "ئ": "ي", "ؤ": "و", "ة": "ه"})
+def norm(t):
+    t = t.translate(_MAP)
+    return "".join(c for c in t if "\u0621" <= c <= "\u064a" and c != "\u0621")
+
+from faster_whisper import WhisperModel
+wm = WhisperModel(os.environ.get("WHISPER_MODEL", "small"), device="cpu", compute_type="int8")
+wsegs, _ = wm.transcribe(full, language="ar", word_timestamps=True, condition_on_previous_text=False, beam_size=5)
+wchars, wtimes = [], []
+for sg in wsegs:
+    for w in sg.words or []:
+        cs = norm(w.word)
+        for i, c in enumerate(cs):
+            wchars.append(c)
+            wtimes.append(w.start + (w.end - w.start) * i / max(len(cs), 1))
+W = "".join(wchars)
+C, cstart = "", []
+for a_ in ar:
+    cstart.append(len(C))
+    C += norm(a_["text"])
+sm = difflib.SequenceMatcher(None, W, C, autojunk=False)
+c2w = {}
+for blk in sm.get_matching_blocks():
+    for k in range(blk.size):
+        c2w[blk.b + k] = blk.a + k
+print("alignment ratio", round(sm.ratio(), 3))
+def t_of(ai):
+    for off in range(0, 12):
+        if cstart[ai] + off in c2w:
+            return max(wtimes[c2w[cstart[ai] + off]], 0.0)
+    raise SystemExit(f"cannot align ayah {ai + 1}")
+PRE = 0.12
+def bound(ai):
+    if ai >= len(ar):
+        return full_d
+    return max(t_of(ai) - PRE, 0.0)
 segs = []
 for n in nums:
+    ai = n - 1
+    t0 = 0.0 if ai == 0 else bound(ai)
+    t1 = bound(ai + 1)
+    if t1 - t0 < 0.8:
+        raise SystemExit(f"bad cut for ayah {n}: {t0}-{t1}")
     p = f"{OUT}/a{n}.mp3"
-    open(p, "wb").write(get(au[n - 1]["audio"]))
-    segs.append({"n": n, "ar": ar[n - 1]["text"], "en": tr[n - 1]["text"], "mp3": p, "d": dur(p)})
+    run(["ffmpeg", "-y", "-loglevel", "error", "-i", full, "-ss", f"{t0:.3f}", "-to", f"{t1:.3f}", "-c:a", "libmp3lame", "-q:a", "2", p])
+    segs.append({"n": n, "ar": ar[ai]["text"], "en": tr[ai]["text"], "mp3": p, "d": dur(p)})
+    print("ayah", n, round(t0, 2), round(t1, 2))
 
 with open(f"{OUT}/list.txt", "w") as f:
     for s in segs:
@@ -119,9 +166,9 @@ run(["ffmpeg", "-y", "-loglevel", "error", "-ss", "1.5", "-i", f"{OUT}/reel.mp4"
 # ---- 7. metadata via Gemini (title/description/tags only; ayah text is never sent for rewriting)
 name_en = surah_info["englishName"]
 meta = {
-    "title": f"Surah {name_en} ({start}-{end}) | Mishary Alafasy | سورة {surah_info['name']} #Shorts",
-    "description": (f"Surah {name_en}, verses {start} to {end}. Recitation: Mishary Alafasy. "
-                    f"Text and audio: alquran.cloud. Translation: Sahih International.\n\n"
+    "title": f"Surah {name_en} ({start}-{end}) | Islam Sobhi | سورة {surah_info['name']} #Shorts",
+    "description": (f"Surah {name_en}, verses {start} to {end}. Recitation: Islam Sobhi. "
+                    f"Quran text: alquran.cloud. Audio: mp3quran.net. Translation: Sahih International.\n\n"
                     f"Subscribe for a daily verse. #Quran #Shorts #القرآن_الكريم"),
     "tags": ["Quran", "Quran recitation", "القرآن الكريم", "تلاوة", "Shorts", name_en],
 }
@@ -129,7 +176,7 @@ gk = os.environ.get("GEMINI_KEY")
 if gk:
     try:
         prompt = (f"Write a short YouTube Shorts title (max 70 chars, Arabic and English), a 3 line description and 8 tags "
-                  f"for a Quran recitation Short of Surah {name_en} verses {start}-{end} by Mishary Alafasy. "
+                  f"for a Quran recitation Short of Surah {name_en} verses {start}-{end} by Islam Sobhi. "
                   f"Do not quote or rewrite any verse. Reply as JSON with keys title, description, tags.")
         body = json.dumps({"contents": [{"parts": [{"text": prompt}]}],
                            "generationConfig": {"responseMimeType": "application/json"}}).encode()
@@ -140,7 +187,7 @@ if gk:
         if "#Shorts" not in g["title"]:
             g["title"] = g["title"][:90] + " #Shorts"
         meta.update({k: g[k] for k in ("title", "description", "tags") if k in g})
-        meta["description"] += "\n\nText and audio: alquran.cloud. Reciter: Mishary Alafasy."
+        meta["description"] += "\n\nQuran text: alquran.cloud. Recitation: Islam Sobhi (audio via mp3quran.net)."
     except Exception as e:
         print("gemini failed, default metadata:", e)
 json.dump(meta, open(f"{OUT}/meta.json", "w"), ensure_ascii=False, indent=1)
