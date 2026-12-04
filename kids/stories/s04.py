@@ -18,7 +18,10 @@ SCENES=[
  dict(speaker="narr",text="وذهبَ الصديقان معًا، وزرعا بذورَ جزرٍ جديدة.",bg="dawn",zoom=(1.0,1.2),cx=(640,760),pad=0.8,chars={"fox":dict(x=(700,860),act="idle"),"rabbit":dict(x=(380,640),act="hop")}),
  dict(speaker="narr",text="وبعد أيام، نمت الجزرُ، وأكل الأصدقاءُ جميعًا بسعادة.",bg="day",zoom=(1.0,1.15),cx=(700,740),chars={"carrot":dict(x=1000),"fox":dict(x=700,act="jump",jh=40),"rabbit":dict(x=520,act="hop",seed=1),"turtle":dict(x=1150,face=-1,act="wave")}),
  dict(speaker="zeeno",text="عندما نقولُ الصدق، نرتاحُ ويحبُّنا الجميع. إلى اللقاء!",bg="day",zoom=(1.2,1.3),cx=(640,640),chars={"fox":dict(x=420,act="wave"),"rabbit":dict(x=700,act="wave"),"turtle":dict(x=980,face=-1,act="wave")}),
+ dict(speaker="chorus",text="الصدقُ جميلٌ، الصدقُ جميل",song=True,fixed=4.61,bg="day",zoom=(1.0,1.15),cx=(640,660),chars={"fox":dict(x=420),"rabbit":dict(x=700,seed=1),"turtle":dict(x=980,face=-1)}),
+ dict(speaker="chorus",text="نقولُ الحقَّ، دائمًا الحقّ",song=True,fixed=4.61,bg="day",zoom=(1.0,1.15),cx=(650,670),chars={"fox":dict(x=420),"rabbit":dict(x=700,seed=1),"turtle":dict(x=980,face=-1)}),
+ dict(speaker="chorus",text="القلبُ يرتاحُ، والكلُّ يُحبّ",song=True,fixed=4.61,bg="day",zoom=(1.0,1.15),cx=(660,680),chars={"fox":dict(x=420),"rabbit":dict(x=700,seed=1),"turtle":dict(x=980,face=-1)}),
  dict(kind="outro",fixed=7.0,bg="day",zoom=1.0,cx=640,chars={"fox":dict(x=380,act="wave"),"rabbit":dict(x=640,act="hop",seed=1),"turtle":dict(x=900,face=-1,act="wave")}),
 ]
 
-SHORTS=[(2,3,"زينو أكل الجزرة!"),(5,5,"هل يخفي الأمر؟"),(7,9,"قال زينو الحقيقة"),(10,12,"جزر جديد")]
+SHORTS=[(2,3,"زينو أكل الجزرة!"),(5,5,"هل يخفي الأمر؟"),(7,9,"قال زينو الحقيقة"),(10,12,"جزر جديد"),(13,15,"أغنية الصدق")]
