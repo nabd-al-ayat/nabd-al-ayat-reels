@@ -180,10 +180,23 @@ if gk:
                   f"Do not quote or rewrite any verse. Reply as JSON with keys title, description, tags.")
         body = json.dumps({"contents": [{"parts": [{"text": prompt}]}],
                            "generationConfig": {"responseMimeType": "application/json"}}).encode()
-        req = urllib.request.Request(
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=" + gk,
-            body, {"Content-Type": "application/json"})
-        g = json.loads(json.load(urllib.request.urlopen(req, timeout=60))["candidates"][0]["content"]["parts"][0]["text"])
+        import time
+        g = None
+        for model in ("gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite"):
+            for attempt in range(2):
+                try:
+                    req = urllib.request.Request(
+                        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key=" + gk,
+                        body, {"Content-Type": "application/json"})
+                    g = json.loads(json.load(urllib.request.urlopen(req, timeout=60))["candidates"][0]["content"]["parts"][0]["text"])
+                    break
+                except Exception as e2:
+                    print("gemini", model, "failed:", e2)
+                    time.sleep(3)
+            if g:
+                break
+        if not g:
+            raise RuntimeError("no gemini model answered")
         if "#Shorts" not in g["title"]:
             g["title"] = g["title"][:90] + " #Shorts"
         meta.update({k: g[k] for k in ("title", "description", "tags") if k in g})
