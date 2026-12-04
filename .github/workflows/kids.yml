@@ -1,0 +1,51 @@
+name: kids-episode
+on:
+  schedule:
+    - cron: "0 11 * * 0,2,4,6"
+  workflow_dispatch:
+    inputs:
+      story:
+        description: story module name (blank = next in queue)
+        default: ""
+      privacy:
+        description: public, unlisted or private
+        default: public
+      upload:
+        description: upload to YouTube (true/false)
+        default: "true"
+permissions:
+  contents: write
+jobs:
+  episode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg libcairo2-dev pkg-config libraqm0 libfribidi0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pycairo pillow numpy edge-tts
+      - run: python3 kids/run.py
+        env:
+          STORY: ${{ github.event.inputs.story }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: episode
+          path: out/
+          retention-days: 7
+      - if: ${{ github.event.inputs.upload != 'false' }}
+        run: python3 kids/upload_kids.py
+        env:
+          PRIVACY: ${{ github.event.inputs.privacy || 'public' }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      - if: ${{ github.event.inputs.upload != 'false' && github.event.inputs.story == '' }}
+        run: |
+          python3 - <<'PY'
+          import json
+          p="kids/state.json";s=json.load(open(p));s["next"]+=1;json.dump(s,open(p,"w"))
+          PY
+          git config user.name bot && git config user.email bot@users.noreply.github.com
+          git add kids/state.json && git commit -m "advance kids counter" && git push
