@@ -37,7 +37,7 @@ SCENES=[
  dict(kind="outro",fixed=7.0,bg="day",zoom=1.0,cx=640,chars={"fox":dict(x=380,act="wave"),"rabbit":dict(x=640,act="hop",seed=1),"turtle":dict(x=900,face=-1,act="wave")}),
 ]
 
-THUMB_T=21.5
+THUMB_T=3.7
 META=dict(title="زينو والنجمة الصغيرة | قصة للأطفال عن التعاون | أطفال الفردوس",
  description="قصة جميلة للأطفال: وجد الثعلب زينو نجمة صغيرة سقطت من السماء، وتعاون مع أصدقائه لولو الأرنب وسلمى السلحفاة ليعيدوها إلى بيتها.\n\nالدرس: عندما نتعاون ونساعد بعضنا نفعل أشياء رائعة.\n\nاشترك في قناة أطفال الفردوس لتصلك قصص جديدة كل أسبوع.\n\nKids story in Arabic about teamwork: Zeeno the fox and his friends help a little star get home.\n#أطفال #قصص_أطفال #كرتون #Atfal_Al_Firdaws",
  tags=["قصص اطفال","كرتون اطفال","قصة للأطفال","قصص عربية للأطفال","كرتون عربي","اطفال الفردوس","Arabic kids stories","Arabic cartoon","kids story","teamwork"])
