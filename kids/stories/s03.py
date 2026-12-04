@@ -20,3 +20,5 @@ SCENES=[
  dict(speaker="salma",text="الصبرُ واللطفُ يجعلان كلَّ شيءٍ أجمل. إلى اللقاء!",bg="day",zoom=(1.3,1.4),cx=(2600,2600),chars={"rabbit":dict(x=2750,act="wave"),"turtle":dict(x=2650,act="wave"),"fox":dict(x=2550,act="wave")}),
  dict(kind="outro",fixed=7.0,bg="day",zoom=1.0,cx=640,chars={"fox":dict(x=380,act="wave"),"rabbit":dict(x=640,act="hop",seed=1),"turtle":dict(x=900,face=-1,act="wave")}),
 ]
+
+SHORTS=[(2,4,"من سيفوز بالسباق؟"),(5,6,"سقط لولو!"),(7,9,"سلمى تساعد لولو"),(10,12,"وصلوا معًا")]

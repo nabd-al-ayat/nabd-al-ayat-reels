@@ -20,3 +20,5 @@ SCENES=[
  dict(speaker="zeeno",text="عندما نقولُ الصدق، نرتاحُ ويحبُّنا الجميع. إلى اللقاء!",bg="day",zoom=(1.2,1.3),cx=(640,640),chars={"fox":dict(x=420,act="wave"),"rabbit":dict(x=700,act="wave"),"turtle":dict(x=980,face=-1,act="wave")}),
  dict(kind="outro",fixed=7.0,bg="day",zoom=1.0,cx=640,chars={"fox":dict(x=380,act="wave"),"rabbit":dict(x=640,act="hop",seed=1),"turtle":dict(x=900,face=-1,act="wave")}),
 ]
+
+SHORTS=[(2,3,"زينو أكل الجزرة!"),(5,5,"هل يخفي الأمر؟"),(7,9,"قال زينو الحقيقة"),(10,12,"جزر جديد")]

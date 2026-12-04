@@ -13,6 +13,12 @@ on:
       upload:
         description: upload to YouTube (true/false)
         default: "true"
+      episode:
+        description: upload the episode itself (true/false)
+        default: "true"
+      shorts:
+        description: build and schedule Shorts (true/false)
+        default: "true"
 permissions:
   contents: write
 jobs:
@@ -34,18 +40,30 @@ jobs:
           name: episode
           path: out/
           retention-days: 7
-      - if: ${{ github.event.inputs.upload != 'false' }}
+      - if: ${{ github.event.inputs.upload != 'false' && github.event.inputs.episode != 'false' }}
         run: python3 kids/upload_kids.py
         env:
           PRIVACY: ${{ github.event.inputs.privacy || 'public' }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
-      - if: ${{ github.event.inputs.upload != 'false' && github.event.inputs.story == '' }}
+      - if: ${{ github.event.inputs.shorts != 'false' }}
+        run: python3 kids/shorts.py
+        env:
+          UPLOAD: ${{ github.event.inputs.upload || 'true' }}
+          STORY: ${{ github.event.inputs.story }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      - if: ${{ github.event.inputs.upload != 'false' }}
+        env:
+          STORY: ${{ github.event.inputs.story }}
         run: |
           python3 - <<'PY'
-          import json
-          p="kids/state.json";s=json.load(open(p));s["next"]+=1;json.dump(s,open(p,"w"))
+          import json, os
+          p="kids/state.json";s=json.load(open(p))
+          if not os.environ.get("STORY"): s["next"]+=1
+          json.dump(s,open(p,"w"))
           PY
           git config user.name bot && git config user.email bot@users.noreply.github.com
-          git add kids/state.json && git commit -m "advance kids counter" && git push
+          git add kids/state.json && (git commit -m "advance kids state" && git push || true)

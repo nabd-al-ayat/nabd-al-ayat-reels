@@ -22,3 +22,5 @@ SCENES=[
  dict(speaker="lulu",text="عندما نشاركُ أصدقاءنا، تكبرُ فرحتُنا! إلى اللقاء!",bg="day",zoom=(1.1,1.3),cx=(640,640),chars={"rabbit":dict(x=640,act="wave"),"fox":dict(x=420,act="wave"),"turtle":dict(x=900,face=-1,act="wave")}),
  dict(kind="outro",fixed=7.0,bg="day",zoom=1.0,cx=640,chars={"fox":dict(x=380,act="wave"),"rabbit":dict(x=640,act="hop",seed=1),"turtle":dict(x=900,face=-1,act="wave")}),
 ]
+
+SHORTS=[(2,3,"جزرة كبيرة جدًا!"),(4,6,"من الجائع؟"),(8,9,"هل شاركهم لولو؟"),(10,13,"فرحة المشاركة")]

@@ -21,6 +21,7 @@ for i,s in enumerate(lines):
     s["dur"]=s.get("fixed") or (adur(f"w/a{i}.mp3")+s.get("pad",0.55))
     s["t0"]=sum(l["dur"] for l in lines[:i])
 T=sum(s["dur"] for s in lines);print("total",T)
+json.dump([[l["t0"],l["dur"]] for l in lines],open("w/timeline.json","w"))
 # envelopes
 def envelope(i):
     subprocess.run(["ffmpeg","-y","-loglevel","error","-i",f"w/a{i}.mp3","-ac","1","-ar","16000",f"w/a{i}.wav"],check=True)
