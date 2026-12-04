@@ -182,13 +182,13 @@ if gk:
                            "generationConfig": {"responseMimeType": "application/json"}}).encode()
         import time
         g = None
-        for model in ("gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite"):
-            for attempt in range(2):
+        for model in ("gemini-flash-latest", "gemini-3.5-flash-lite"):
+            for attempt in range(3):
                 try:
                     req = urllib.request.Request(
                         f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key=" + gk,
                         body, {"Content-Type": "application/json"})
-                    g = json.loads(json.load(urllib.request.urlopen(req, timeout=60))["candidates"][0]["content"]["parts"][0]["text"])
+                    g = json.loads(json.load(urllib.request.urlopen(req, timeout=120))["candidates"][0]["content"]["parts"][0]["text"])
                     break
                 except Exception as e2:
                     print("gemini", model, "failed:", e2)
