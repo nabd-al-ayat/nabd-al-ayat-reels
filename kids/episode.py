@@ -4,7 +4,8 @@ story=importlib.import_module(sys.argv[1] if len(sys.argv)>1 else "story1")
 OUT=sys.argv[2] if len(sys.argv)>2 else "episode.mp4"
 
 VOICES={"narr":("ar-SA-ZariyahNeural","+0Hz","-6%"),"zeeno":("ar-SA-HamedNeural","+28Hz","+4%"),"lulu":("ar-EG-SalmaNeural","+30Hz","+6%"),
-        "salma":("ar-QA-AmalNeural","-8Hz","-10%"),"star":("ar-BH-LailaNeural","+40Hz","+0%")}
+        "salma":("ar-QA-AmalNeural","-8Hz","-10%"),"star":("ar-BH-LailaNeural","+40Hz","+0%"),"chorus":("ar-EG-SalmaNeural","+55Hz","-8%")}
+BPM=104+(story.MUSIC_SEED%3)*4;BAR=240/BPM
 os.makedirs("w",exist_ok=True)
 lines=[s for s in story.SCENES]
 async def tts():
@@ -55,11 +56,12 @@ for si,s in enumerate(lines):
     bgkind=s["bg"]
     for f in range(n):
         t=f/FPS;tt=s["t0"]+t;p=f/max(1,n-1)
-        z=sc_val(s.get("zoom",1.0),p);cx=sc_val(s.get("cx",640),p);cy=sc_val(s.get("cy",360),p)+85
+        song=s.get("song",False)
+        z=sc_val(s.get("zoom",1.0),p)*(1+0.025*math.sin(s["t0"]*0+t*2*math.pi*BPM/60/2) if song else 1);cx=sc_val(s.get("cx",640),p);cy=sc_val(s.get("cy",360),p)+85
         c.identity_matrix();c.set_source_rgb(0,0,0);c.paint()
         c.save();c.translate(W/2,H/2);c.scale(z,z);c.translate(-cx,-cy)
         background(c,bgkind,tt,cx)
-        items=[]
+        items=[];act_of={}
         for name,d in s["chars"].items():
             kind=d.get("kind",name if name in CHARS else "fox")
             x=sc_val(d.get("x",640),p);y=sc_val(d.get("y",GROUND),p)
@@ -68,17 +70,21 @@ for si,s in enumerate(lines):
             mv_t=1.0 if (v>25) else 0.0
             ph=phase.get(name,0)+ (mv_t*(9.0/FPS)*(1.0+v/400)); phase[name]=ph
             act=d.get("act","idle")
+            if song and act in("idle","wave"): act="dance"
             jump=0
             if act=="jump": jump=abs(math.sin(tt*6+d.get("seed",0)))*d.get("jh",60)
             if act=="hop": jump=abs(math.sin(tt*3))*d.get("jh",40)
+            if act=="dance": jump=abs(math.sin(tt*math.pi*BPM/60))*38
             mouthv=0
-            if s.get("speaker")==name and (i:=si) in ENV:
+            if (s.get("speaker")==name or song) and (i:=si) in ENV:
                 e=ENV[si];idx=int(t*FPS);mouthv=float(e[idx]) if idx<len(e) else 0
-            st=dict(ph=ph,move=mv_t,jump=jump,wave=(act=="wave"),emo=d.get("emo","happy"),look=d.get("look",0),tilt=d.get("tilt",0),mouth=mouthv,seed=d.get("seed",0))
+            st=dict(ph=ph,move=mv_t,jump=jump,wave=(act=="wave"),emo=d.get("emo","happy"),look=d.get("look",0),tilt=d.get("tilt",0)+(math.sin(tt*math.pi*BPM/60)*0.12 if act=="dance" else 0),mouth=mouthv,seed=d.get("seed",0))
+            act_of[name]=act
             items.append((y,name,kind,x,y,d.get("face",1),sc_val(d.get("s",1.0),p),st,d))
         items.sort(key=lambda a:(a[2]=="star",a[0]))
         for _,name,kind,x,y,face,sc,st,d in items:
-            c.save();c.translate(x,y);c.scale(face*sc,sc)
+            jj=st["jump"];c.save();c.translate(x,y);c.scale(face*sc*(1-jj/1100),sc*(1+jj/650))
+            if act_of.get(name)=="dance": c.rotate(math.sin(tt*math.pi*BPM/60)*0.07)
             if kind=="star" and d.get("trail"):
                 for k in range(1,10):
                     rgb(c,(1,0.9,0.4),0.4*(1-k/10));circ(c,k*16,-k*24,max(3,34-k*3.4));c.fill()
@@ -88,6 +94,8 @@ for si,s in enumerate(lines):
             sx,sy=s["sparkle"];sparkles(c,sx,sy,tt)
         if bgkind=="night" and s.get("fireflies",True): fireflies(c,tt)
         c.restore()
+        flyers(c,tt,bgkind)
+        if song: confetti(c,tt)
         c.set_source_surface(vg,0,0);c.paint()
         # overlays
         if s.get("kind")=="intro":
@@ -129,12 +137,33 @@ def wr(name,a):
     a=np.clip(a,-1,1);
     with wave.open(name,"w") as wf: wf.setnchannels(1);wf.setsampwidth(2);wf.setframerate(sr);wf.writeframes((a*32767).astype(np.int16).tobytes())
 wr("w/voice.wav",voice)
+import sfx
+ev=[]
+for i,l in enumerate(lines):
+    if i>0 and l["bg"]!=lines[i-1]["bg"]: ev.append((l["t0"],"whoosh",0.5))
+    if l.get("kind")=="intro": ev+= [(l["t0"]+0.3,"whoosh",0.6),(l["t0"]+1.2,"pop",0.5),(l["t0"]+1.5,"chime",0.6)]
+    if l.get("kind")=="outro": ev+= [(l["t0"]+0.1,"tada",0.7),(l["t0"]+1.3,"pop",0.7)]
+    if l.get("sparkle"): ev+=[(l["t0"]+0.2,"chime",0.6)]
+    for nm,d in l["chars"].items():
+        a=d.get("act","idle")
+        if a in("hop","jump") or (l.get("song") and a in("idle","wave")):
+            per=(math.pi/3) if a=="hop" else (math.pi/6 if a=="jump" else 60/BPM)
+            k=0
+            while k*per<l["dur"]-0.2:
+                ev.append((l["t0"]+k*per,"boing" if a!="jump" and not l.get("song") else "pop",0.28));k+=1
+                if l.get("song"): break
+        if a=="wave" and not l.get("song"): ev.append((l["t0"]+0.5,"giggle",0.25))
+        if isinstance(d.get("x"),(tuple,list)) and abs(d["x"][1]-d["x"][0])>200 and l.get("speaker"):
+            for k in range(int(l["dur"]*3)): ev.append((l["t0"]+k/3,"step",0.18))
+    for t0,nm in l.get("sfx",[]): ev.append((l["t0"]+t0,nm,0.6))
+fx=sfx.render(ev,T+1);wr("w/fx.wav",fx[:int(T*sr)+sr] if len(fx)>=int(T*sr)+sr else np.pad(fx,(0,int(T*sr)+sr-len(fx))))
+songs=[(l["t0"],l["t0"]+l["dur"]) for l in lines if l.get("song")]
 from music import compose
 intro=[s for s in lines if s.get("kind")=="intro"];outro=[s for s in lines if s.get("kind")=="outro"]
-mus=compose(T+1,sr,intro_end=intro[0]["dur"] if intro else 0,outro_start=outro[0]["t0"] if outro else T+9,seed=story.MUSIC_SEED)
+mus=compose(T+1,sr,intro_end=intro[0]["dur"] if intro else 0,outro_start=outro[0]["t0"] if outro else T+9,seed=story.MUSIC_SEED,loud_ranges=songs,phase=(songs[0][0] if songs else None))
 wr("w/music.wav",mus)
 fc=("[0:a]asplit[vo][sc];[1:a][sc]sidechaincompress=threshold=0.015:ratio=7:attack=15:release=350:makeup=1[md];"
-    "[vo][md]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95,afade=t=out:st=%f:d=1.2[a]")%(T-1.2)
-subprocess.run(["ffmpeg","-y","-loglevel","error","-i","w/voice.wav","-i","w/music.wav","-filter_complex",fc,"-map","[a]","w/mix.wav"],check=True)
+    "[2:a]volume=0.8[fx];[vo][md][fx]amix=inputs=3:duration=first:normalize=0,alimiter=limit=0.95,afade=t=out:st=%f:d=1.2[a]")%(T-1.2)
+subprocess.run(["ffmpeg","-y","-loglevel","error","-i","w/voice.wav","-i","w/music.wav","-i","w/fx.wav","-filter_complex",fc,"-map","[a]","w/mix.wav"],check=True)
 subprocess.run(["ffmpeg","-y","-loglevel","error","-i","w/silent.mp4","-i","w/mix.wav","-c:v","copy","-c:a","aac","-b:a","192k","-shortest","-movflags","+faststart",OUT],check=True)
 print("done",OUT,T)

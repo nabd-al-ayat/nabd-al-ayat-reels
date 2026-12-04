@@ -7,7 +7,7 @@ def pluck(f,dur,sr,amp=1.0,bright=1.0):
     n=int(dur*sr);x=np.arange(n)/sr
     w=np.sin(2*np.pi*f*x)+0.35*bright*np.sin(4*np.pi*f*x)*np.exp(-x*6)+0.15*np.sin(6*np.pi*f*x)*np.exp(-x*9)
     return w*np.exp(-x*4.2)*amp*np.minimum(1,x*400)
-def compose(T,sr,intro_end=0,outro_start=1e9,seed=0):
+def compose(T,sr,intro_end=0,outro_start=1e9,seed=0,loud_ranges=(),phase=None):
     rng=np.random.default_rng(seed);L=int(T*sr);m=np.zeros(L)
     bpm=104+ (seed%3)*4;beat=60/bpm;eighth=beat/2
     def add(arr,t0):
@@ -15,10 +15,12 @@ def compose(T,sr,intro_end=0,outro_start=1e9,seed=0):
         if i0<0 or i0>=L:return
         e=min(L,i0+len(arr));m[i0:e]+=arr[:e-i0]
     bar=0;t=0.0
+    if phase is not None: t=(phase%(beat*4))-beat*4
     shift=[0,0,0,0]
     while t<T-beat*4:
         root,tri=CH[bar%4]
-        loud=1.0 if (t<intro_end or t>=outro_start) else 0.62
+        song=any(a<=t+0.01<b for a,b in loud_ranges)
+        loud=1.0 if (t<intro_end or t>=outro_start or song) else 0.62
         # pad
         for nme in tri:
             f=hz(nme,3 if nme in("A","C","E","G","B","D","F") else 3)
@@ -43,6 +45,11 @@ def compose(T,sr,intro_end=0,outro_start=1e9,seed=0):
             if b%2==0:
                 n=int(0.15*sr);x=np.arange(n)/sr;add(np.sin(2*np.pi*(120*np.exp(-x*25)+45)*x)*np.exp(-x*22)*0.35*loud,t+b*beat)
             n=int(0.05*sr);add(rng.standard_normal(n)*np.exp(-np.arange(n)/sr*90)*0.05*loud,t+b*beat+eighth)
+        if song:
+            for k in range(8):
+                n=int(0.04*sr);add(rng.standard_normal(n)*np.exp(-np.arange(n)/sr*140)*0.09,t+k*eighth)
+            for b in (1,3):
+                n=int(0.12*sr);add(rng.standard_normal(n)*np.exp(-np.arange(n)/sr*30)*0.2,t+b*beat)
         t+=beat*4;bar+=1
     m=m/max(1e-6,np.max(np.abs(m)))*0.55
     return m

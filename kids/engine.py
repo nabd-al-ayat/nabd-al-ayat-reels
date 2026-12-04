@@ -245,3 +245,23 @@ def mk_text(text,size,fill=(255,225,80,255),stroke=(120,50,0,255),sw=6,w=W,h=Non
     im=Image.new("RGBA",(w,h),(0,0,0,0));d=ImageDraw.Draw(im)
     d.text((w/2,h/2),text,font=font,fill=fill,anchor="mm",direction="rtl",language="ar",stroke_width=sw,stroke_fill=stroke)
     return surf_from(im)
+
+def flyers(c,t,kind="day"):
+    if kind=="night": return
+    for i in range(3):
+        bx=(160+i*430+math.sin(t*0.8+i)*90)%W;by=105+i*38+math.sin(t*1.7+i*2)*22
+        fl=abs(math.sin(t*14+i))
+        col=[(1,0.5,0.7),(0.6,0.5,1),(1,0.8,0.2)][i]
+        c.save();c.translate(bx,by);rgb(c,col)
+        for sd in(-1,1):
+            c.save();c.scale(sd*(0.3+0.7*fl),1);ell(c,12,-4,13,9,0.4);c.fill();ell(c,9,8,9,6,-0.3);c.fill();c.restore()
+        rgb(c,(0.2,0.1,0.2));ell(c,0,2,2.2,8);c.fill();c.restore()
+    for i in range(2):
+        bx=((t*70+i*600)%(W+200))-100;by=90+i*60+math.sin(t*3+i)*12
+        c.save();c.translate(bx,by);rgb(c,(0.2,0.25,0.4));c.set_line_width(3.5)
+        w=math.sin(t*9+i)*10;c.move_to(-16,w);c.curve_to(-8,-8-w*0.4,-3,-4,0,0);c.curve_to(3,-4,8,-8-w*0.4,16,w);c.stroke();c.restore()
+def confetti(c,t,n=40):
+    for i in range(n):
+        x=(i*97+math.sin(t+i)*40)%W;y=((t*180+i*53)%(H+40))-20
+        col=[(1,0.3,0.4),(1,0.8,0.2),(0.3,0.8,1),(0.5,1,0.5)][i%4]
+        c.save();c.translate(x,y);c.rotate(t*3+i);rgb(c,col);c.rectangle(-5,-3,10,6);c.fill();c.restore()

@@ -18,7 +18,10 @@ SCENES=[
  dict(speaker="zeeno",text="الأجملُ أن نصلَ جميعًا معًا، فنحنُ أصدقاء!",bg="day",zoom=(1.0,1.1),cx=(2200,2300),chars={"rabbit":dict(x=2300,act="hop",seed=1),"turtle":dict(x=2140,act="wave"),"fox":dict(x=1900,act="jump",jh=40)}),
  dict(speaker="narr",text="ووصل الأصدقاءُ الثلاثةُ إلى الشجرةِ الكبيرة، وهم يضحكون بسعادة.",bg="day",zoom=(1.0,1.2),cx=(2300,2500),pad=0.8,chars={"rabbit":dict(x=(2300,2750),act="hop",seed=1),"turtle":dict(x=(2140,2650)),"fox":dict(x=(1900,2550))}),
  dict(speaker="salma",text="الصبرُ واللطفُ يجعلان كلَّ شيءٍ أجمل. إلى اللقاء!",bg="day",zoom=(1.3,1.4),cx=(2600,2600),chars={"rabbit":dict(x=2750,act="wave"),"turtle":dict(x=2650,act="wave"),"fox":dict(x=2550,act="wave")}),
+ dict(speaker="chorus",text="الصبرُ جميلٌ، الصبرُ جميل",song=True,fixed=4.61,bg="day",zoom=(1.0,1.15),cx=(2550,2600),chars={"rabbit":dict(x=2750,seed=1),"turtle":dict(x=2650,face=-1),"fox":dict(x=2550)}),
+ dict(speaker="chorus",text="نمشي معًا، نمشي معًا",song=True,fixed=4.61,bg="day",zoom=(1.0,1.15),cx=(2570,2620),chars={"rabbit":dict(x=2750,seed=1),"turtle":dict(x=2650,face=-1),"fox":dict(x=2550)}),
+ dict(speaker="chorus",text="الصديقُ الطيّبُ أجملُ هديّة",song=True,fixed=4.61,bg="day",zoom=(1.0,1.15),cx=(2590,2640),chars={"rabbit":dict(x=2750,seed=1),"turtle":dict(x=2650,face=-1),"fox":dict(x=2550)}),
  dict(kind="outro",fixed=7.0,bg="day",zoom=1.0,cx=640,chars={"fox":dict(x=380,act="wave"),"rabbit":dict(x=640,act="hop",seed=1),"turtle":dict(x=900,face=-1,act="wave")}),
 ]
 
-SHORTS=[(2,4,"من سيفوز بالسباق؟"),(5,6,"سقط لولو!"),(7,9,"سلمى تساعد لولو"),(10,12,"وصلوا معًا")]
+SHORTS=[(2,4,"من سيفوز بالسباق؟"),(5,6,"سقط لولو!"),(7,9,"سلمى تساعد لولو"),(10,12,"وصلوا معًا"),(13,15,"أغنية الصبر")]
