@@ -41,7 +41,9 @@ for k,(a,b,hook) in enumerate(m.SHORTS):
           "status":{"privacyStatus":"private","publishAt":slot.strftime("%Y-%m-%dT%H:%M:%S.000Z"),"selfDeclaredMadeForKids":True}}
     req=urllib.request.Request("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",json.dumps(body).encode(),
         {"Authorization":"Bearer "+t,"Content-Type":"application/json; charset=UTF-8","X-Upload-Content-Type":"video/mp4"})
-    up=urllib.request.urlopen(req).headers["Location"]
+    try: up=urllib.request.urlopen(req).headers["Location"]
+    except urllib.error.HTTPError as e:
+        import re; print("UPLOAD ERROR",e.code,re.findall(r'"reason": "(\w+)"',e.read().decode())); raise
     r=urllib.request.Request(up,open(out,"rb").read(),{"Content-Type":"video/mp4"},method="PUT")
     vid=json.load(urllib.request.urlopen(r))["id"]
     print("short uploaded",vid,"publishAt",slot.isoformat())
